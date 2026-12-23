@@ -111,7 +111,7 @@
       <item row="1" column="1">
        <widget class="QLineEdit" name="tbProgramRepo">
         <property name="placeholderText">
-         <string>https://assets.aceattorneyonline.com/version.json</string>
+         <string>https://aao-dl.b-cdn.net/jsons/program.json</string>
         </property>
        </widget>
       </item>
@@ -128,11 +128,18 @@
       <item row="2" column="1">
        <widget class="QLineEdit" name="tbAssetRepo">
         <property name="placeholderText">
-         <string>https://assets.aceattorneyonline.com/assets.json</string>
+         <string>https://aao-dl.b-cdn.net/jsons/assets.json</string>
         </property>
        </widget>
       </item>
      </layout>
+    </widget>
+   </item>
+   <item>
+    <widget class="QCheckBox" name="cbAosMode">
+     <property name="text">
+      <string>AOS mode</string>
+     </property>
     </widget>
    </item>
    <item>

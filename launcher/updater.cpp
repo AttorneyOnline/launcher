@@ -60,7 +60,7 @@ void Updater::fetchManifest() {
     // Craft an HTTP request from path specified in the manifest URL
     QNetworkRequest request(manifestUrl);
     request.setSslConfiguration(QSslConfiguration::defaultConfiguration());
-    request.setAttribute(QNetworkRequest::FollowRedirectsAttribute,
+    request.setAttribute(QNetworkRequest::RedirectPolicyAttribute,
                          QNetworkRequest::NoLessSafeRedirectPolicy);
 
     // Perform HTTP GET request
@@ -140,7 +140,7 @@ QByteArray Updater::fetchBranding() {
     // Craft an HTTP request from path specified in the manifest URL
     QNetworkRequest request(brandingUrl);
     request.setSslConfiguration(QSslConfiguration::defaultConfiguration());
-    request.setAttribute(QNetworkRequest::FollowRedirectsAttribute,
+    request.setAttribute(QNetworkRequest::RedirectPolicyAttribute,
                          QNetworkRequest::NoLessSafeRedirectPolicy);
 
     // Perform HTTP GET request
@@ -426,7 +426,7 @@ void Updater::taskDownload(QDir &installDir, const QUrl &url, const QString &has
             // Perform HTTP GET request
             QNetworkRequest request(url);
             request.setSslConfiguration(QSslConfiguration::defaultConfiguration());
-            request.setAttribute(QNetworkRequest::FollowRedirectsAttribute,
+            request.setAttribute(QNetworkRequest::RedirectPolicyAttribute,
                                  QNetworkRequest::NoLessSafeRedirectPolicy);
 
             QNetworkAccessManager http;
@@ -487,22 +487,26 @@ void Updater::taskDownload(QDir &installDir, const QUrl &url, const QString &has
 
     bool error = false;
     QString errorMsg;
-    short errorCode;
+    short errorCode = QArchive::NoError;
 
     {
         // (Yeah, we're gonna do this crappy trick again...)
         eventLoop.reset(new QEventLoop());
         QArchive::DiskExtractor extractor(filename, installDir.path(), this, false);
         QObject::connect(&extractor, &QArchive::DiskExtractor::error,
-                         [&](short code, const QString &file) {
+                         [&](short code) {
             error = true;
-            errorMsg = file;
+            errorMsg = QArchive::errorCodeToString(code);
             errorCode = code;
-            qCritical() << "Error extracting" << file << "- code" << code;
+            qCritical() << "Error extracting" << filename << ":" << errorMsg << "- code" << code;
             emit eventLoop->quit();
         });
         QObject::connect(&extractor, &QArchive::DiskExtractor::progress,
-                         [&](QString file, int filesDone, int totalFiles, int percent) {
+                         [&](const QString &file, int filesDone, int totalFiles,
+                             qint64 bytesProcessed, qint64 bytesTotal) {
+            const int percent = bytesTotal > 0
+                    ? int(qBound(0.0, 100.0 * double(bytesProcessed) / double(bytesTotal), 100.0))
+                    : 0;
             emit subtaskProgress(percent, tr("[%1/%2] %3")
                                  .arg(filesDone)
                                  .arg(totalFiles)
@@ -523,8 +527,8 @@ void Updater::taskDownload(QDir &installDir, const QUrl &url, const QString &has
     }
 
     if (error) {
-        throw RuntimeError(tr("Unable to extract from archive: %1 (error code %2)")
-                           .arg(errorMsg)
+        throw RuntimeError(tr("Unable to extract from archive %1: %2 (error code %3)")
+                           .arg(filename, errorMsg)
                            .arg(errorCode));
     }
 

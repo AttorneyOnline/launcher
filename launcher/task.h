@@ -881,11 +881,20 @@ namespace Task
                 class Process : public QProcess{
                 public:
                     Process( std::function< void() > function,
-                         const QProcessEnvironment& env ) :
-                         m_function( std::move( function  ) )
+                         const QProcessEnvironment& env )
                     {
                         this->setProcessEnvironment( env ) ;
+#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
+#ifdef Q_OS_UNIX
+                        this->setChildProcessModifier( function ) ;
+#else
+                        Q_UNUSED( function ) ;
+#endif
+#else
+                        m_function = std::move( function ) ;
+#endif
                     }
+#if QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
                 protected:
                     void setupChildProcess()
                     {
@@ -893,12 +902,17 @@ namespace Task
                     }
                 private:
                     std::function< void() > m_function ;
+#endif
 
                 } exe( std::move( setUp_child_process ),env ) ;
 
                 if( args.isEmpty() ){
 
+#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
+                    exe.startCommand( cmd ) ;
+#else
                     exe.start( cmd ) ;
+#endif
                 }else{
                     exe.start( cmd,args ) ;
                 }

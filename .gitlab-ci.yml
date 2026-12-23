@@ -14,7 +14,7 @@ before_script:
   - echo Current working directory is $(pwd)
 
 build linux x86_64:
-  image: ubuntu
+  image: ubuntu:24.04
   stage: build
   tags:
     - docker
@@ -23,18 +23,16 @@ build linux x86_64:
     # Install dependencies
     - apt-get update
     - >
-      apt-get install --no-install-recommends -y qt5-default qtmultimedia5-dev
-      libqt5svg5-dev
+      apt-get install --no-install-recommends -y qt6-base-dev qmake6 qt6-svg-dev
       clang make git sudo curl ca-certificates pkg-config upx unzip
       libarchive-dev libbz2-dev liblzma-dev liblz4-dev libzstd-dev nettle-dev
       libexpat1-dev libxml2-dev
-
     # Print versions
-    - qmake --version
+    - qmake6 --version
     - clang --version
 
     # Build
-    - qmake -spec linux-clang
+    - qmake6 -spec linux-clang
     - make -j4
 
     # Post-processing
@@ -44,30 +42,31 @@ build linux x86_64:
     paths:
       - bin/
 
-build windows i686:
-  image: registry.gitlab.com/attorneyonline/ao2-client/builder-windows-i686
+build windows x86_64:
+  image: fedora:44
   stage: build
   tags:
     - docker
     - linux
   script:
-    - apt-get install --no-install-recommends -y upx
-    # Apply last-minute patches
+    - dnf install -y gcc-c++ make git zip mingw64-gcc-c++ mingw64-qt6-qtbase mingw64-qt6-qtsvg mingw64-libarchive
     - git apply launcher/ci.patch
-    - cd libs/QArchive
-    - git apply ../QArchive.patch
-    - cd ../..
 
     # Build
-    - /opt/mxe/usr/${TARGET_SPEC}/qt5/bin/qmake
+    - x86_64-w64-mingw32-qmake-qt6
     - make -j4 release
 
-    # Post-processing
+    # Bundle the Windows runtime and Qt plugins.
     - mv launcher/bin .
-    - upx -9 --force bin/launcher.exe
+    - cp -L /usr/x86_64-w64-mingw32/sys-root/mingw/bin/*.dll bin/
+    - mkdir -p bin/plugins
+    - cp -RL /usr/x86_64-w64-mingw32/sys-root/mingw/lib/qt6/plugins/. bin/plugins/
+    - printf '[Paths]\nPlugins=plugins\n' > bin/qt.conf
+    - cd bin && zip -rq ../launcher-windows-x86_64.zip . && cd ..
   artifacts:
     paths:
       - bin/
+      - launcher-windows-x86_64.zip
 
 deploy linux x86_64:
   stage: deploy
@@ -86,10 +85,10 @@ deploy linux x86_64:
     paths:
       - artifact/
 
-deploy windows i686:
+deploy windows x86_64:
   stage: deploy
   dependencies:
-    - build windows i686
+    - build windows x86_64
   tags:
     - docker
     - linux
@@ -97,7 +96,7 @@ deploy windows i686:
     - apt-get install git
     - mkdir artifact
     - cd artifact
-    - cp -a ../bin/launcher.exe "./AO Launcher $(git describe --tags)"
+    - cp -a ../launcher-windows-x86_64.zip "./AO Launcher $(git describe --tags).zip"
     - sha1sum *
   artifacts:
     paths:

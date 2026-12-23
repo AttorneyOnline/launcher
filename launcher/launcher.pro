@@ -11,7 +11,7 @@ TEMPLATE = app
 
 DESTDIR = $$PWD/bin
 
-VERSION = 1.3.0
+VERSION = 2.0.0
 DEFINES += APP_VERSION=\\\"$$VERSION\\\"
 
 RC_ICONS = logo.ico
@@ -56,10 +56,16 @@ FORMS += \
 RESOURCES += \
     resources.qrc
 
-# For QArchive
-QT += concurrent
-
-LIBS += ../libs/QArchive/libQArchive.a -larchive -lbz2 -llzma -llz4 -lz -lzstd -lnettle -lexpat -lxml2
+win32:CONFIG(debug, debug|release) {
+    LIBS += $$OUT_PWD/../libs/QArchive/debug/libQArchive.a
+} else:win32 {
+    LIBS += $$OUT_PWD/../libs/QArchive/release/libQArchive.a
+} else {
+    LIBS += $$OUT_PWD/../libs/QArchive/libQArchive.a
+}
+LIBS += -larchive -lbz2 -llzma -llz4 -lz -lzstd -lnettle -lexpat -lxml2
 win32:LIBS += -lbcrypt -liconv
 
 INCLUDEPATH += ../libs/QArchive ../libs/QArchive/include
+INCLUDEPATH += ../libs/QArchive/other/qmake
+DEFINES += QARCHIVE_STATIC

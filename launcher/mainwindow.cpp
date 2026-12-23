@@ -32,6 +32,9 @@ MainWindow::MainWindow(QWidget *parent) :
     QMainWindow(parent),
     ui(new Ui::MainWindow) {
     ui->setupUi(this);
+    connect(ui->btnSwitchMode1, &QPushButton::clicked, this, &MainWindow::toggleMode);
+    connect(ui->btnSwitchMode2, &QPushButton::clicked, this, &MainWindow::toggleMode);
+    connect(ui->btnSwitchMode3, &QPushButton::clicked, this, &MainWindow::toggleMode);
     setWindowTitle(tr("Attorney Online Launcher %1")
                    .arg(QCoreApplication::applicationVersion()));
 }
@@ -54,6 +57,23 @@ QString MainWindow::getVersionFilePath(const QSettings &settings)
 
 void MainWindow::refresh() {
     const QSettings settings;
+    const bool aosMode = settings.value("aosMode", false).toBool();
+    ui->brandingText->setText(QStringLiteral("<span style=\"font-size:16pt;\">%1</span>")
+                              .arg(aosMode ? tr("Attorney Online CHAOS") : tr("Attorney Online")));
+    ui->labelBetaWarning->setVisible(aosMode);
+    const QString switchStyle = aosMode ? ui->centralwidget->styleSheet()
+        : QStringLiteral("QPushButton:enabled { background-color: #663399; "
+                         "border-width: 2px; border-radius: 3px; color: white; "
+                         "border-color: white; } "
+                         "QPushButton:enabled:pressed { background-color: #51297a; }");
+    for (QPushButton *button : {ui->btnSwitchMode1, ui->btnSwitchMode2, ui->btnSwitchMode3}) {
+        button->setText(aosMode ? tr("Switch to Vanilla") : tr("Switch to AOS"));
+        button->setStyleSheet(switchStyle);
+    }
+    const QPixmap aosLogo(":/res/chaos_logo.png");
+    ui->brandingLogo->setPixmap(aosMode && !aosLogo.isNull()
+                                        ? aosLogo
+                                        : QPixmap(":/res/logo.png"));
     installPath = QDir(Options::getOption<QString>(settings, "path"));
     versionFilePath = getVersionFilePath(settings);
 
@@ -182,7 +202,11 @@ void MainWindow::checkForUpdates(bool manual) {
                 QResource::unregisterResource(branding, "branding");
                 branding = updater.fetchBranding();
                 QResource::registerResource(branding, "branding");
-                ui->brandingLogo->setPixmap(QPixmap(":logo.png"));
+                const bool aosMode = settings.value("aosMode", false).toBool();
+                QPixmap brandingLogo(aosMode ? ":/res/chaos_logo.png" : ":/res/logo.png");
+                ui->brandingLogo->setPixmap(brandingLogo.isNull()
+                                                    ? QPixmap(":/res/logo.png")
+                                                    : brandingLogo);
             }
 
             const QSettings versionInfo(versionFilePath, QSettings::Format::IniFormat);
@@ -213,4 +237,12 @@ void MainWindow::showOptions() {
     if (optionsDialog.exec()) {
         refresh();
     }
+}
+
+void MainWindow::toggleMode() {
+    QSettings settings;
+    const bool aosMode = !settings.value("aosMode", false).toBool();
+    settings.setValue("aosMode", aosMode);
+    qDebug() << "AOS mode:" << aosMode;
+    refresh();
 }

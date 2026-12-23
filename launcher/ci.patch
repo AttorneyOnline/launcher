@@ -1,13 +1,12 @@
 diff --git a/launcher/launcher.pro b/launcher/launcher.pro
-index 1f2bf6c..fbd06ad 100644
 --- a/launcher/launcher.pro
 +++ b/launcher/launcher.pro
-@@ -59,7 +59,6 @@ RESOURCES += \
- # For QArchive
- QT += concurrent
- 
--LIBS += ../libs/QArchive/libQArchive.a -larchive -lbz2 -llzma -llz4 -lz -lzstd -lnettle -lexpat -lxml2
+@@ -66,7 +66,6 @@
+ } else {
+     LIBS += $$OUT_PWD/../libs/QArchive/libQArchive.a
+ }
+-LIBS += -larchive -lbz2 -llzma -llz4 -lz -lzstd -lnettle -lexpat -lxml2
 -win32:LIBS += -lbcrypt -liconv
-+LIBS += ../libs/QArchive/release/libQArchive.a -larchive -lnettle -lxml2
++LIBS += -larchive
  
  INCLUDEPATH += ../libs/QArchive ../libs/QArchive/include
