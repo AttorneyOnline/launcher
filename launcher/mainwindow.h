@@ -43,7 +43,7 @@ private slots:
     void install();
     void checkForUpdates(bool manual = true);
     void showOptions();
-    void toggleMode();
+    void switchToVanilla();
 };
 
 #endif // MAINWINDOW_H

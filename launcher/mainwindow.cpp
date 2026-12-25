@@ -32,9 +32,9 @@ MainWindow::MainWindow(QWidget *parent) :
     QMainWindow(parent),
     ui(new Ui::MainWindow) {
     ui->setupUi(this);
-    connect(ui->btnSwitchMode1, &QPushButton::clicked, this, &MainWindow::toggleMode);
-    connect(ui->btnSwitchMode2, &QPushButton::clicked, this, &MainWindow::toggleMode);
-    connect(ui->btnSwitchMode3, &QPushButton::clicked, this, &MainWindow::toggleMode);
+    connect(ui->btnSwitchMode1, &QPushButton::clicked, this, &MainWindow::switchToVanilla);
+    connect(ui->btnSwitchMode2, &QPushButton::clicked, this, &MainWindow::switchToVanilla);
+    connect(ui->btnSwitchMode3, &QPushButton::clicked, this, &MainWindow::switchToVanilla);
     setWindowTitle(tr("Attorney Online Launcher %1")
                    .arg(QCoreApplication::applicationVersion()));
 }
@@ -61,14 +61,8 @@ void MainWindow::refresh() {
     ui->brandingText->setText(QStringLiteral("<span style=\"font-size:16pt;\">%1</span>")
                               .arg(aosMode ? tr("Attorney Online CHAOS") : tr("Attorney Online")));
     ui->labelBetaWarning->setVisible(aosMode);
-    const QString switchStyle = aosMode ? ui->centralwidget->styleSheet()
-        : QStringLiteral("QPushButton:enabled { background-color: #663399; "
-                         "border-width: 2px; border-radius: 3px; color: white; "
-                         "border-color: white; } "
-                         "QPushButton:enabled:pressed { background-color: #51297a; }");
     for (QPushButton *button : {ui->btnSwitchMode1, ui->btnSwitchMode2, ui->btnSwitchMode3}) {
-        button->setText(aosMode ? tr("Switch to Vanilla") : tr("Switch to AOS"));
-        button->setStyleSheet(switchStyle);
+        button->setVisible(aosMode);
     }
     const QPixmap aosLogo(":/res/chaos_logo.png");
     ui->brandingLogo->setPixmap(aosMode && !aosLogo.isNull()
@@ -239,10 +233,9 @@ void MainWindow::showOptions() {
     }
 }
 
-void MainWindow::toggleMode() {
+void MainWindow::switchToVanilla() {
     QSettings settings;
-    const bool aosMode = !settings.value("aosMode", false).toBool();
-    settings.setValue("aosMode", aosMode);
-    qDebug() << "AOS mode:" << aosMode;
+    settings.setValue("aosMode", false);
+    qDebug() << "AOS mode: false";
     refresh();
 }
