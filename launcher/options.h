@@ -2,6 +2,7 @@
 #define OPTIONS_H
 
 #include <QDialog>
+#include <QDir>
 #include <QSettings>
 
 namespace Ui {
@@ -21,6 +22,7 @@ public:
     template <typename T>
     static const T getOption (const QSettings &settings, const QString &option);
 
+    static QDir getInstallPath(const QSettings &settings);
     static const QString getRepositoryUrl (const QSettings &settings, const QString &repo);
 private:
     Ui::Options *ui;

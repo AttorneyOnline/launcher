@@ -321,7 +321,7 @@ void Updater::update(const QJsonObject &version, const QString &fromVersion) {
 
 void Updater::performTask(const QJsonObject &task) {
     const QSettings settings;
-    QDir dir(Options::getOption<QString>(settings, "path"));
+    QDir dir = Options::getInstallPath(settings);
 
     const QString action = task["action"].toString();
     if (action == "dl") {

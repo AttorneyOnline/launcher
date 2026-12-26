@@ -26,8 +26,6 @@
 #include <QTimer>
 #include <QResource>
 
-extern template const QString Options::getOption<QString>(const QSettings &settings, const QString &option);
-
 MainWindow::MainWindow(QWidget *parent) :
     QMainWindow(parent),
     ui(new Ui::MainWindow) {
@@ -45,9 +43,7 @@ MainWindow::~MainWindow() {
 
 QString MainWindow::getVersionFilePath(const QSettings &settings)
 {
-    // TODO: not DRY
-    // Used only in Updater::setCurrentVersion()
-    const auto installPath = QDir(settings.value("path", QApplication::applicationDirPath()).toString());
+    const auto installPath = Options::getInstallPath(settings);
     const auto versionFilePath = installPath.absoluteFilePath("version.ini");
 
     qDebug() << "Version file path:" << versionFilePath;
@@ -72,7 +68,7 @@ void MainWindow::refresh() {
     ui->brandingLogo->setPixmap(aosMode && !aosLogo.isNull()
                                         ? aosLogo
                                         : QPixmap(":/res/logo.png"));
-    installPath = QDir(Options::getOption<QString>(settings, "path"));
+    installPath = Options::getInstallPath(settings);
     versionFilePath = getVersionFilePath(settings);
 
     bool validVersion = false;

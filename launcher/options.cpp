@@ -27,6 +27,10 @@ const T Options::getOption(const QSettings &settings, const QString &option) {
 
 template const QString Options::getOption<QString>(const QSettings &settings, const QString &option);
 
+QDir Options::getInstallPath(const QSettings &settings) {
+    return QDir(getOption<QString>(settings, "path"));
+}
+
 const QString Options::getRepositoryUrl(const QSettings &settings, const QString &repo) {
     const QString settingName = "repos/" + repo;
     QString repoUrl;
