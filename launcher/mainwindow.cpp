@@ -57,12 +57,16 @@ QString MainWindow::getVersionFilePath(const QSettings &settings)
 
 void MainWindow::refresh() {
     const QSettings settings;
-    const bool aosMode = settings.value("aosMode", false).toBool();
+    const bool stagingMode = settings.value("stagingMode", false).toBool();
+    const bool aosMode = !stagingMode && settings.value("aosMode", false).toBool();
     ui->brandingText->setText(QStringLiteral("<span style=\"font-size:16pt;\">%1</span>")
                               .arg(aosMode ? tr("Attorney Online CHAOS") : tr("Attorney Online")));
-    ui->labelBetaWarning->setVisible(aosMode);
+    ui->labelBetaWarning->setText(stagingMode
+            ? tr("This is Staging mode. Staging content may not be complete.")
+            : tr("This is the beta client, please download in an empty folder and proceed with caution."));
+    ui->labelBetaWarning->setVisible(aosMode || stagingMode);
     for (QPushButton *button : {ui->btnSwitchMode1, ui->btnSwitchMode2, ui->btnSwitchMode3}) {
-        button->setVisible(aosMode);
+        button->setVisible(aosMode || stagingMode);
     }
     const QPixmap aosLogo(":/res/chaos_logo.png");
     ui->brandingLogo->setPixmap(aosMode && !aosLogo.isNull()
@@ -196,7 +200,8 @@ void MainWindow::checkForUpdates(bool manual) {
                 QResource::unregisterResource(branding, "branding");
                 branding = updater.fetchBranding();
                 QResource::registerResource(branding, "branding");
-                const bool aosMode = settings.value("aosMode", false).toBool();
+                const bool aosMode = !settings.value("stagingMode", false).toBool()
+                        && settings.value("aosMode", false).toBool();
                 QPixmap brandingLogo(aosMode ? ":/res/chaos_logo.png" : ":/res/logo.png");
                 ui->brandingLogo->setPixmap(brandingLogo.isNull()
                                                     ? QPixmap(":/res/logo.png")
@@ -236,6 +241,7 @@ void MainWindow::showOptions() {
 void MainWindow::switchToVanilla() {
     QSettings settings;
     settings.setValue("aosMode", false);
-    qDebug() << "AOS mode: false";
+    settings.setValue("stagingMode", false);
+    qDebug() << "Switched to vanilla mode";
     refresh();
 }

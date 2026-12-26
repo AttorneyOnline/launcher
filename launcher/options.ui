@@ -143,6 +143,13 @@
     </widget>
    </item>
    <item>
+    <widget class="QCheckBox" name="cbStagingMode">
+     <property name="text">
+      <string>Staging mode</string>
+     </property>
+    </widget>
+   </item>
+   <item>
     <widget class="QCheckBox" name="cbCheckForUpdatesOnLaunch">
      <property name="text">
       <string>Always check for updates on launch</string>

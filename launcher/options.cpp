@@ -8,11 +8,14 @@
 
 const std::map<const QString, const QVariant> Options::defaultOptions = {
     {"path", "."},
-    {"repos/program", "https://aao-dl.b-cdn.net/Jsons/program_${os}_${arch}.json"},
-    {"repos/assets", "https://aao-dl.b-cdn.net/Jsons/assets.json"},
-    {"repos/program/aos", "https://aao-dl.b-cdn.net/Jsons/program_${os}_${arch}_aos.json"},
-    {"repos/assets/aos", "https://aao-dl.b-cdn.net/Jsons/assets_aos.json"},
+    {"repos/program", "https://aao-dl.b-cdn.net/jsons/program_${os}_${arch}.json"},
+    {"repos/assets", "https://aao-dl.b-cdn.net/jsons/assets.json"},
+    {"repos/program/aos", "https://aao-dl.b-cdn.net/jsons/program_${os}_${arch}_aos.json"},
+    {"repos/assets/aos", "https://aao-dl.b-cdn.net/jsons/assets_aos.json"},
+    {"repos/program/staging", "https://aao-dl.b-cdn.net/jsons/staging_${os}_${arch}.json"},
+    {"repos/assets/staging", "https://aao-dl.b-cdn.net/jsons/assets-staging.json"},
     {"aosMode", false},
+    {"stagingMode", false},
     {"checkOnLaunch", Qt::CheckState::Checked},
     {"version", APP_VERSION}
 };
@@ -25,13 +28,14 @@ const T Options::getOption(const QSettings &settings, const QString &option) {
 template const QString Options::getOption<QString>(const QSettings &settings, const QString &option);
 
 const QString Options::getRepositoryUrl(const QSettings &settings, const QString &repo) {
-    const bool aosMode = settings.value("aosMode", false).toBool();
     const QString settingName = "repos/" + repo;
     QString repoUrl;
 
     if (settings.contains(settingName)) {
         repoUrl = getOption<QString>(settings, settingName);
-    } else if (aosMode) {
+    } else if (settings.value("stagingMode", false).toBool()) {
+        repoUrl = defaultOptions.at(settingName + "/staging").toString();
+    } else if (settings.value("aosMode", false).toBool()) {
         repoUrl = defaultOptions.at(settingName + "/aos").toString();
     } else {
         repoUrl = getOption<QString>(settings, settingName);
@@ -58,23 +62,26 @@ Options::Options(QWidget *parent) :
     ui->tbProgramRepo->setText(settings.value("repos/program").toString());
     ui->tbAssetRepo->setText(settings.value("repos/assets").toString());
 
-    const bool aosMode = settings.value("aosMode", false).toBool();
-    ui->cbAosMode->setChecked(aosMode);
-    ui->tbProgramRepo->setPlaceholderText(aosMode
-            ? defaultOptions.at("repos/program/aos").toString()
-            : defaultOptions.at("repos/program").toString());
-    ui->tbAssetRepo->setPlaceholderText(aosMode
-            ? defaultOptions.at("repos/assets/aos").toString()
-            : defaultOptions.at("repos/assets").toString());
+    const bool stagingMode = settings.value("stagingMode", false).toBool();
+    ui->cbStagingMode->setChecked(stagingMode);
+    ui->cbAosMode->setChecked(!stagingMode && settings.value("aosMode", false).toBool());
+    const auto updatePlaceholders = [this]() {
+        const QString suffix = ui->cbStagingMode->isChecked() ? "/staging"
+                : ui->cbAosMode->isChecked() ? "/aos" : "";
+        ui->tbProgramRepo->setPlaceholderText(defaultOptions.at("repos/program" + suffix).toString());
+        ui->tbAssetRepo->setPlaceholderText(defaultOptions.at("repos/assets" + suffix).toString());
+    };
     connect(ui->cbAosMode, &QCheckBox::toggled, this,
-            [this](bool checked) {
-                ui->tbProgramRepo->setPlaceholderText(checked
-                        ? defaultOptions.at("repos/program/aos").toString()
-                        : defaultOptions.at("repos/program").toString());
-                ui->tbAssetRepo->setPlaceholderText(checked
-                        ? defaultOptions.at("repos/assets/aos").toString()
-                        : defaultOptions.at("repos/assets").toString());
+            [this, updatePlaceholders](bool checked) {
+                if (checked) ui->cbStagingMode->setChecked(false);
+                updatePlaceholders();
             });
+    connect(ui->cbStagingMode, &QCheckBox::toggled, this,
+            [this, updatePlaceholders](bool checked) {
+                if (checked) ui->cbAosMode->setChecked(false);
+                updatePlaceholders();
+            });
+    updatePlaceholders();
     ui->cbCheckForUpdatesOnLaunch->setCheckState(settings.value("checkOnLaunch", Qt::CheckState::Checked)
                                                  .value<Qt::CheckState>());
 }
@@ -97,6 +104,7 @@ void Options::accept() {
         {"repos/program", ui->tbProgramRepo->text()},
         {"repos/assets", ui->tbAssetRepo->text()},
         {"aosMode", ui->cbAosMode->isChecked()},
+        {"stagingMode", ui->cbStagingMode->isChecked()},
         {"checkOnLaunch", ui->cbCheckForUpdatesOnLaunch->checkState()}
     };
     for (const auto &option : options) {
